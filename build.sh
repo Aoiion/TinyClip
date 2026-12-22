@@ -12,7 +12,7 @@ if swift build -c release >/dev/null 2>&1; then
     BIN=".build/release/TinyClip"
 else
     mkdir -p .build
-    swiftc -parse-as-library -O -target "$TARGET" \
+    swiftc -O -target "$TARGET" \
         -framework AppKit -framework SwiftUI -framework Carbon \
         Sources/TinyClip/*.swift -o .build/TinyClip
     BIN=".build/TinyClip"
