@@ -33,6 +33,7 @@ jobs:
           cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
           cp MenuBarIcon.png TinyClip.app/Contents/Resources/MenuBarIcon.png
           lipo -info TinyClip.app/Contents/MacOS/TinyClip
+          codesign --force --deep --sign - TinyClip.app
 
       - name: Package dmg
         run: |

@@ -21,4 +21,8 @@ cp Info.plist TinyClip.app/Contents/Info.plist
 cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
 cp MenuBarIcon.png TinyClip.app/Contents/Resources/MenuBarIcon.png
 
+# ad-hoc 签名：无需开发者账号，避免「完全未签名」引发的异常；
+# 如需彻底消除 Gatekeeper 提示，仍需 Developer ID 签名与公证。
+codesign --force --deep --sign - TinyClip.app
+
 echo "Built TinyClip.app"
