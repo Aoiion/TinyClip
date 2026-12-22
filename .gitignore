@@ -1,0 +1,4 @@
+.build/
+TinyClip.app/
+*.xcuserstate
+.DS_Store
