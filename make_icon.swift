@@ -118,6 +118,43 @@ private func renderIcon(size: Int, detailed: Bool) -> CGImage? {
     return ctx.makeImage()
 }
 
+// 菜单栏模板图标：单色剪影，isTemplate = true 时由系统按明暗自动着色。
+private func renderMenuBarIcon(size: Int = 64) -> CGImage? {
+    let s = CGFloat(size)
+    let space = CGColorSpaceCreateDeviceRGB()
+    guard let ctx = CGContext(
+        data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
+        space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+    ) else { return nil }
+
+    ctx.setAllowsAntialiasing(true)
+    ctx.setShouldAntialias(true)
+    ctx.translateBy(x: 0, y: s)
+    ctx.scaleBy(x: s / 32, y: -s / 32)
+
+    let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
+    // 剪贴板主体
+    ctx.setFillColor(ink)
+    ctx.addPath(roundedPath(CGRect(x: 5, y: 7, width: 22, height: 22), radius: 3.2))
+    ctx.fillPath()
+    // 顶部夹子
+    ctx.addPath(roundedPath(CGRect(x: 10.5, y: 4, width: 11, height: 5.5), radius: 2))
+    ctx.fillPath()
+
+    // 透明镂空：夹子孔与文本线
+    ctx.setBlendMode(.destinationOut)
+    ctx.setFillColor(ink)
+    ctx.addPath(roundedPath(CGRect(x: 13.8, y: 5.3, width: 4.4, height: 2.2), radius: 1.1))
+    ctx.fillPath()
+    ctx.addPath(roundedPath(CGRect(x: 8.5, y: 13.5, width: 15, height: 1.7), radius: 0.85))
+    ctx.fillPath()
+    ctx.addPath(roundedPath(CGRect(x: 8.5, y: 18, width: 11, height: 1.7), radius: 0.85))
+    ctx.fillPath()
+    ctx.setBlendMode(.normal)
+
+    return ctx.makeImage()
+}
+
 private func savePNG(_ image: CGImage, to url: URL) {
     let rep = NSBitmapImageRep(cgImage: image)
     guard let data = rep.representation(using: .png, properties: [:]) else { return }
@@ -153,5 +190,8 @@ for (name, size, detailed) in specs {
 }
 if let preview = renderIcon(size: 1024, detailed: true) {
     savePNG(preview, to: outDir.appendingPathComponent("TinyClip-icon.png"))
+}
+if let menuBar = renderMenuBarIcon() {
+    savePNG(menuBar, to: outDir.appendingPathComponent("MenuBarIcon.png"))
 }
 print("Generated iconset at \(iconset.path)")

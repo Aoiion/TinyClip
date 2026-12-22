@@ -97,7 +97,7 @@ struct ClipboardPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "clipboard")
+                Image(systemName: "magnifyingglass")
                     .foregroundColor(.secondary)
                 TextField("搜索历史…", text: $store.searchText)
                     .textFieldStyle(.plain)
@@ -193,7 +193,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem.button {
-            button.image = NSImage(systemSymbolName: "clipboard", accessibilityDescription: "TinyClip")
+            // macOS 12 不含 SF Symbol "clipboard"，使用自定义模板图标以兼容并统一视觉。
+            let icon: NSImage? = {
+                if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png"),
+                   let image = NSImage(contentsOf: url) {
+                    image.isTemplate = true
+                    return image
+                }
+                return NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "TinyClip")
+            }()
+            button.image = icon
             button.toolTip = "TinyClip — 剪贴板历史"
             button.action = #selector(togglePanel)
             button.target = self

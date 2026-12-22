@@ -19,5 +19,6 @@ mkdir -p TinyClip.app/Contents/MacOS TinyClip.app/Contents/Resources
 cp "$BIN" TinyClip.app/Contents/MacOS/TinyClip
 cp Info.plist TinyClip.app/Contents/Info.plist
 cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
+cp MenuBarIcon.png TinyClip.app/Contents/Resources/MenuBarIcon.png
 
 echo "Built TinyClip.app"
