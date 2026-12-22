@@ -93,6 +93,8 @@ final class ClipboardStore: ObservableObject {
 
 struct ClipboardPanel: View {
     @ObservedObject var store: ClipboardStore
+    @ObservedObject var hotKeySettings: HotKeySettings
+    let onOpenSettings: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -165,8 +167,10 @@ struct ClipboardPanel: View {
 
             Divider()
 
-            HStack {
+            HStack(spacing: 8) {
                 Button("清空未固定") { store.clearHistory() }
+                Button("快捷键 \(hotKeySettings.combo.displayString)") { onOpenSettings() }
+                    .help("自定义全局快捷键")
                 Spacer()
                 Text("\(store.items.count) 条")
                     .font(.caption)
@@ -182,11 +186,19 @@ struct ClipboardPanel: View {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var popover: NSPopover!
+    private var settingsWindow: NSWindow?
     private var timer: Timer!
     private var lastChangeCount: Int = 0
+    private var lastToggleAt: TimeInterval = 0
+    private var showingMenu = false
+    private var outsideClickMonitor: Any?
+    private var escapeMonitor: Any?
+
     private let store = ClipboardStore()
-    private var hotKeyRef: EventHotKeyRef?
-    private var eventHandlerRef: EventHandlerRef?
+    private let hotKeySettings = HotKeySettings()
+    private lazy var hotKeyManager = HotKeyManager { [weak self] in
+        self?.togglePanel()
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
@@ -204,14 +216,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 return NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "TinyClip")
             }()
             button.image = icon
-            button.toolTip = "TinyClip — 剪贴板历史"
-            button.action = #selector(togglePanel)
+            button.toolTip = "TinyClip — 剪贴板历史（右键可设置快捷键）"
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.action = #selector(handleStatusItemAction)
             button.target = self
         }
 
         popover = NSPopover()
-        popover.contentViewController = NSHostingController(rootView: ClipboardPanel(store: store))
-        popover.behavior = .transient
+        popover.contentViewController = NSHostingController(
+            rootView: ClipboardPanel(
+                store: store,
+                hotKeySettings: hotKeySettings,
+                onOpenSettings: { [weak self] in self?.openSettings() }
+            )
+        )
+        // 关键：macOS 14+ 下 .transient 弹窗由全局热键在 Cocoa 事件会话之外唤起时，
+        // 会因激活态变化被系统立即自动关闭；改为 .applicationDefined 后自行管理关闭时机。
+        popover.behavior = .applicationDefined
         popover.contentSize = NSSize(width: 380, height: 460)
 
         lastChangeCount = NSPasteboard.general.changeCount
@@ -219,17 +240,129 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.readClipboard()
         }
 
-        registerHotKey()
+        installDismissalMonitors()
+        applyHotKey(hotKeySettings.combo)
+    }
+
+    // MARK: - 面板开关
+
+    @objc private func handleStatusItemAction() {
+        if showingMenu { return }
+        if let event = NSApp.currentEvent, event.type == .rightMouseUp {
+            showStatusMenu()
+        } else {
+            togglePanel()
+        }
     }
 
     @objc private func togglePanel() {
-        guard let button = statusItem.button else { return }
+        let now = Date.timeIntervalSinceReferenceDate
+        guard now - lastToggleAt > 0.15 else { return }
+        lastToggleAt = now
+
         if popover.isShown {
-            popover.performClose(nil)
+            closePanel()
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            NSApp.activate(ignoringOtherApps: true)
+            openPanel()
         }
+    }
+
+    private func openPanel() {
+        guard let button = statusItem.button else { return }
+        settingsWindow?.orderOut(nil)
+        // 先激活应用再展示弹窗，避免展示后因焦点切换触发系统关闭。
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKeyAndOrderFront(nil)
+    }
+
+    private func closePanel() {
+        // .applicationDefined 下 performClose 可能被窗口策略忽略，直接调用 close() 更可靠。
+        popover.close()
+    }
+
+    private func installDismissalMonitors() {
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            guard let self = self, self.popover.isShown else { return }
+            // 点击状态栏图标本身时交给按钮 action 处理，避免先关闭再打开造成闪烁。
+            if let frame = self.statusItem.button?.window?.frame, frame.contains(NSEvent.mouseLocation) {
+                return
+            }
+            self.closePanel()
+        }
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self = self else { return event }
+            if event.keyCode == UInt16(kVK_Escape), self.popover.isShown {
+                self.closePanel()
+                return nil
+            }
+            return event
+        }
+    }
+
+    // MARK: - 菜单栏与快捷键设置
+
+    private func showStatusMenu() {
+        let menu = NSMenu()
+        let openItem = NSMenuItem(title: "打开剪贴板", action: #selector(togglePanel), keyEquivalent: "")
+        openItem.target = self
+        menu.addItem(openItem)
+
+        let settingsItem = NSMenuItem(title: "自定义快捷键…", action: #selector(openSettings), keyEquivalent: "")
+        settingsItem.target = self
+        menu.addItem(settingsItem)
+
+        menu.addItem(NSMenuItem.separator())
+
+        let quitItem = NSMenuItem(title: "退出 TinyClip", action: #selector(quitApp), keyEquivalent: "q")
+        quitItem.target = self
+        menu.addItem(quitItem)
+
+        showingMenu = true
+        statusItem.menu = menu
+        statusItem.button?.performClick(nil)
+        statusItem.menu = nil
+        showingMenu = false
+    }
+
+    @objc private func openSettings() {
+        closePanel()
+        if let window = settingsWindow, window.isVisible {
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+
+        let view = HotKeySettingsView(settings: hotKeySettings) { [weak self] combo in
+            self?.applyHotKey(combo)
+        }
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 370, height: 300),
+            styleMask: [.titled, .closable],
+            backing: .buffered,
+            defer: false
+        )
+        window.title = "TinyClip 快捷键设置"
+        window.contentView = NSHostingView(rootView: view)
+        window.center()
+        window.isReleasedWhenClosed = false
+        window.level = .floating
+        settingsWindow = window
+
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func quitApp() {
+        NSApp.terminate(nil)
+    }
+
+    private func applyHotKey(_ combo: HotKeyCombination) {
+        hotKeySettings.combo = combo
+        let status = hotKeyManager.register(combo)
+        hotKeySettings.registrationError = status == noErr
+            ? nil
+            : "快捷键注册失败（错误码 \(status)）：可能已被其他应用占用，请更换组合。"
     }
 
     private func readClipboard() {
@@ -240,42 +373,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.add(text)
     }
 
-    private func registerHotKey() {
-        var eventType = EventTypeSpec(
-            eventClass: OSType(kEventClassKeyboard),
-            eventKind: UInt32(kEventHotKeyPressed)
-        )
-        let context = Unmanaged.passUnretained(self).toOpaque()
-
-        InstallEventHandler(
-            GetApplicationEventTarget(),
-            { _, _, userData -> OSStatus in
-                guard let userData = userData else { return noErr }
-                let app = Unmanaged<AppDelegate>.fromOpaque(userData).takeUnretainedValue()
-                DispatchQueue.main.async { app.togglePanel() }
-                return noErr
-            },
-            1,
-            &eventType,
-            context,
-            &eventHandlerRef
-        )
-
-        let hotKeyID = EventHotKeyID(signature: OSType(0x54494E59), id: 1)
-        RegisterEventHotKey(
-            UInt32(kVK_ANSI_V),
-            UInt32(cmdKey | shiftKey),
-            hotKeyID,
-            GetApplicationEventTarget(),
-            0,
-            &hotKeyRef
-        )
-    }
-
     func applicationWillTerminate(_ notification: Notification) {
         timer?.invalidate()
-        if let hotKeyRef = hotKeyRef {
-            UnregisterEventHotKey(hotKeyRef)
-        }
+        if let monitor = outsideClickMonitor { NSEvent.removeMonitor(monitor) }
+        if let monitor = escapeMonitor { NSEvent.removeMonitor(monitor) }
+        hotKeyManager.unregister()
     }
 }
