@@ -198,6 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let url = Bundle.main.url(forResource: "MenuBarIcon", withExtension: "png"),
                    let image = NSImage(contentsOf: url) {
                     image.isTemplate = true
+                    image.size = NSSize(width: 18, height: 18)
                     return image
                 }
                 return NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "TinyClip")

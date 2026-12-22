@@ -119,7 +119,8 @@ private func renderIcon(size: Int, detailed: Bool) -> CGImage? {
 }
 
 // 菜单栏模板图标：单色剪影，isTemplate = true 时由系统按明暗自动着色。
-private func renderMenuBarIcon(size: Int = 64) -> CGImage? {
+// 18pt @2x = 36×36 px，符合 macOS 菜单栏图标规范
+private func renderMenuBarIcon(size: Int = 36) -> CGImage? {
     let s = CGFloat(size)
     let space = CGColorSpaceCreateDeviceRGB()
     guard let ctx = CGContext(
