@@ -64,6 +64,24 @@ swift build -c release
 
 剪贴板工具能看到你复制过的文本。建议不要复制密码等敏感内容；如需记录，请自行评估风险。当前版本仅记录纯文本，不记录图片与文件。
 
+## 发布新版本
+
+每次发版按以下步骤操作，Release 会自动附带 Universal `.dmg` 与该版本的结构化中文更新说明：
+
+1. 在 `Info.plist` 中更新 `CFBundleShortVersionString`（如 `1.0.4`）与 `CFBundleVersion`（递增 Build 号）。
+2. 新建 `release-notes/v1.0.4.md`，按「修复 / 新增与优化 / 安装方式 / 已知限制」写明本次变更。
+3. 提交并打标签推送：
+
+```bash
+git add -A
+git commit -m "Release v1.0.4"
+git tag v1.0.4
+git push origin main
+git push origin v1.0.4
+```
+
+若缺少 `release-notes/<版本号>.md`，工作流会回退为 GitHub 自动生成的 commit 列表。
+
 ## 许可证
 
 MIT License，详见 [LICENSE](LICENSE)。

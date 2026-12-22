@@ -43,7 +43,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            "TinyClip-${GITHUB_REF_NAME}.dmg" \
-            --title "TinyClip ${GITHUB_REF_NAME}" \
-            --generate-notes
+          BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Info.plist)"
+          TITLE="TinyClip ${GITHUB_REF_NAME} (Build ${BUILD})"
+          NOTES="release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$NOTES" ]; then
+            gh release create "$GITHUB_REF_NAME" \
+              "TinyClip-${GITHUB_REF_NAME}.dmg" \
+              --title "$TITLE" \
+              --notes-file "$NOTES"
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              "TinyClip-${GITHUB_REF_NAME}.dmg" \
+              --title "$TITLE" \
+              --generate-notes
+          fi
