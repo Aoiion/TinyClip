@@ -1,0 +1,46 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build Universal binary (x86_64 + arm64)
+        run: |
+          mkdir -p .build
+          SOURCES=(Sources/TinyClip/*.swift)
+          FRAMEWORKS=(-framework AppKit -framework SwiftUI -framework Carbon)
+          swiftc -O -target x86_64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-x86_64
+          swiftc -O -target arm64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-arm64
+          lipo -create -output .build/TinyClip .build/TinyClip-x86_64 .build/TinyClip-arm64
+
+      - name: Assemble TinyClip.app
+        run: |
+          rm -rf TinyClip.app
+          mkdir -p TinyClip.app/Contents/MacOS
+          cp .build/TinyClip TinyClip.app/Contents/MacOS/TinyClip
+          cp Info.plist TinyClip.app/Contents/Info.plist
+          lipo -info TinyClip.app/Contents/MacOS/TinyClip
+
+      - name: Package zip
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent TinyClip.app "TinyClip-${GITHUB_REF_NAME}.zip"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "TinyClip-${GITHUB_REF_NAME}.zip" \
+            --title "TinyClip ${GITHUB_REF_NAME}" \
+            --generate-notes
