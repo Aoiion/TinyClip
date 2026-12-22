@@ -13,11 +13,11 @@
 
 ## 下载安装
 
-在 [Releases](../../releases) 页面下载最新的 `TinyClip-vX.Y.Z.zip`，解压后将 `TinyClip.app` 拖入「应用程序」文件夹即可。发布包为 Universal 二进制，同时支持 Intel 与 Apple Silicon。
+在 [Releases](../../releases) 页面下载最新的 `TinyClip-vX.Y.Z.dmg`，双击打开磁盘映像后，将 `TinyClip.app` 拖入「应用程序」文件夹即可。发布包为 Universal 二进制，同时支持 Intel 与 Apple Silicon。
 
 由于项目未进行 Apple Developer ID 签名与公证，macOS Gatekeeper 首次打开会提示「无法打开，因为来自身份不明的开发者」。两种处理方式：
 
-- 在 Finder 中 **按住 Control 点击（或右键）TinyClip.app → 打开**，在弹出的对话框中点「打开」；
+- 在 Finder 中 **按住 Control 点击（或右键）`.dmg` 或 `TinyClip.app` → 打开**，在弹出的对话框中点「打开」；
 - 或前往「系统偏好设置 → 安全性与隐私 → 通用」，在拦截提示旁点「仍要打开」。
 
 以上操作只需一次，之后可正常双击启动。若你自行编译源码，请确认来源可信。

@@ -2,19 +2,15 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-ARCH="$(uname -m)"
-case "$ARCH" in
-    arm64) TARGET="arm64-apple-macosx12.0" ;;
-    *) TARGET="x86_64-apple-macosx12.0" ;;
-esac
-
 if swift build -c release >/dev/null 2>&1; then
     BIN=".build/release/TinyClip"
 else
     mkdir -p .build
-    swiftc -O -target "$TARGET" \
-        -framework AppKit -framework SwiftUI -framework Carbon \
-        Sources/TinyClip/*.swift -o .build/TinyClip
+    FRAMEWORKS=(-framework AppKit -framework SwiftUI -framework Carbon)
+    SOURCES=(Sources/TinyClip/*.swift)
+    swiftc -O -target x86_64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-x86_64
+    swiftc -O -target arm64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-arm64
+    lipo -create -output .build/TinyClip .build/TinyClip-x86_64 .build/TinyClip-arm64
     BIN=".build/TinyClip"
 fi
 
