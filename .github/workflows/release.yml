@@ -42,9 +42,18 @@ jobs:
 
       - name: Package guided dmg
         run: |
-          python3 -m pip install --quiet dmgbuild==1.6.7
-          python3 -m dmgbuild -s dmg-settings.py TinyClip "TinyClip-${GITHUB_REF_NAME}.dmg"
-          hdiutil verify "TinyClip-${GITHUB_REF_NAME}.dmg"
+          DMG="TinyClip-${GITHUB_REF_NAME}.dmg"
+          if python3 -m pip install --quiet "dmgbuild>=2.0" && \
+             python3 -m dmgbuild -s dmg-settings.py TinyClip "$DMG"; then
+            echo "Built guided dmg with dmgbuild 2.x"
+          elif python3 -m pip install --quiet "dmgbuild==1.6.7" && \
+               python3 -m dmgbuild -s dmg-settings.py TinyClip "$DMG"; then
+            echo "Built guided dmg with dmgbuild 1.6.7"
+          else
+            echo "dmgbuild unavailable, falling back to basic dmg"
+            hdiutil create -volname TinyClip -srcfolder TinyClip.app -ov -format UDZO "$DMG"
+          fi
+          hdiutil verify "$DMG"
 
       - name: Publish GitHub Release
         env:
