@@ -35,9 +35,15 @@ jobs:
           lipo -info TinyClip.app/Contents/MacOS/TinyClip
           codesign --force --deep --sign - TinyClip.app
 
-      - name: Package dmg
+      - name: Generate guided dmg background
         run: |
-          hdiutil create -volname TinyClip -srcfolder TinyClip.app -ov -format UDZO "TinyClip-${GITHUB_REF_NAME}.dmg"
+          swift make_dmg_background.swift DmgBackground.png 1
+          swift make_dmg_background.swift DmgBackground@2x.png 2
+
+      - name: Package guided dmg
+        run: |
+          python3 -m pip install --quiet dmgbuild==1.6.7
+          python3 -m dmgbuild -s dmg-settings.py TinyClip "TinyClip-${GITHUB_REF_NAME}.dmg"
           hdiutil verify "TinyClip-${GITHUB_REF_NAME}.dmg"
 
       - name: Publish GitHub Release

@@ -13,14 +13,20 @@
 
 ## 下载安装
 
-在 [Releases](../../releases) 页面下载最新的 `TinyClip-vX.Y.Z.dmg`，双击打开磁盘映像后，将 `TinyClip.app` 拖入「应用程序」文件夹即可。发布包为 Universal 二进制，同时支持 Intel 与 Apple Silicon。
+在 [Releases](../../releases) 页面下载最新的 `TinyClip-vX.Y.Z.dmg`，双击挂载后会看到「将 TinyClip.app 拖入『应用程序』」的引导界面。发布包为 Universal 二进制，同时支持 Intel 与 Apple Silicon。
 
-由于项目未进行 Apple Developer ID 签名与公证，macOS Gatekeeper 首次打开会提示「无法打开，因为来自身份不明的开发者」。两种处理方式：
+**正确安装顺序**（顺序错误会触发 Gatekeeper 拦截弹窗）：
 
-- 在 Finder 中 **按住 Control 点击（或右键）`.dmg` 或 `TinyClip.app` → 打开**，在弹出的对话框中点「打开」；
-- 或前往「系统偏好设置 → 安全性与隐私 → 通用」，在拦截提示旁点「仍要打开」。
+1. 双击 `.dmg` 挂载磁盘映像；
+2. **先把 `TinyClip.app` 从映像窗口拖到「应用程序」文件夹**（不要直接在挂载的映像里右键打开应用，只读卷无法完成放行）；
+3. 在「应用程序」中按住 Control 点击（或右键）`TinyClip.app` →「打开」→ 二次确认点「打开」。
 
-以上操作只需一次，之后可正常双击启动。若你自行编译源码，请确认来源可信。
+若右键菜单中没有「打开」选项，任选其一：
+
+- 打开「系统设置 → 隐私与安全性 → 安全性」，点「已阻止使用 TinyClip.app」旁的「仍要打开」；
+- 或在终端执行 `xattr -d com.apple.quarantine /Applications/TinyClip.app` 后双击启动。
+
+以上放行只需一次，之后可正常双击启动。由于项目未进行 Apple Developer ID 签名与公证，macOS Gatekeeper 会拦截首次打开，属于系统安全机制而非应用故障。若你自行编译源码，请确认来源可信。
 
 ## 系统要求
 
@@ -35,6 +41,15 @@
 ```
 
 构建产物为当前目录下的 `TinyClip.app`，可直接拖入「应用程序」文件夹。
+
+如需生成带「拖入应用程序」引导界面的安装包（需安装 `dmgbuild`）：
+
+```bash
+python3 -m pip install dmgbuild==1.6.7
+swift make_dmg_background.swift DmgBackground.png 1
+swift make_dmg_background.swift DmgBackground@2x.png 2
+./make_dmg.sh TinyClip-v1.0.4.dmg
+```
 
 也可以直接用 SwiftPM 编译：
 
