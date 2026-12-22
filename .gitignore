@@ -3,3 +3,5 @@ TinyClip.app/
 *.xcuserstate
 .DS_Store
 *.dmg
+TinyClip.iconset/
+TinyClip-icon.png

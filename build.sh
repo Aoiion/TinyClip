@@ -15,8 +15,9 @@ else
 fi
 
 rm -rf TinyClip.app
-mkdir -p TinyClip.app/Contents/MacOS
+mkdir -p TinyClip.app/Contents/MacOS TinyClip.app/Contents/Resources
 cp "$BIN" TinyClip.app/Contents/MacOS/TinyClip
 cp Info.plist TinyClip.app/Contents/Info.plist
+cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
 
 echo "Built TinyClip.app"

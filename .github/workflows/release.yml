@@ -27,9 +27,10 @@ jobs:
       - name: Assemble TinyClip.app
         run: |
           rm -rf TinyClip.app
-          mkdir -p TinyClip.app/Contents/MacOS
+          mkdir -p TinyClip.app/Contents/MacOS TinyClip.app/Contents/Resources
           cp .build/TinyClip TinyClip.app/Contents/MacOS/TinyClip
           cp Info.plist TinyClip.app/Contents/Info.plist
+          cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
           lipo -info TinyClip.app/Contents/MacOS/TinyClip
 
       - name: Package dmg
