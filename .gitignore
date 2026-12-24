@@ -1,5 +1,6 @@
 .build/
 AoiClip.app/
+TinyClip.app/
 *.xcuserstate
 .DS_Store
 *.dmg
