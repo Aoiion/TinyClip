@@ -2,11 +2,20 @@ import AppKit
 import CoreGraphics
 import Foundation
 
-// TinyClip 应用图标生成器：纯 CoreGraphics 矢量绘制，输出 macOS iconset。
-// 设计语义：圆角方形底 + 白色剪贴板 + 后方的错位纸片（代表剪贴板历史堆叠）。
+// AoiClip 应用图标生成器
+// 原创声明：本文件与所生成的全部位图均由纯 CoreGraphics 几何图形绘制，
+// 未引用任何第三方图标、字体或图片素材，著作权归作者 Aoiion 所有。
+//
+// 设计语义：「叠层 · 焦点」——两片错位圆角卡片代表剪贴板历史层叠，
+// 前卡片右上角的一枚青蓝圆点代表当前选中 / 已复制，整体去拟物、重留白。
 
 private func roundedPath(_ rect: CGRect, radius: CGFloat) -> CGPath {
     CGPath(roundedRect: rect, cornerWidth: radius, cornerHeight: radius, transform: nil)
+}
+
+private func circlePath(center: CGPoint, radius: CGFloat) -> CGPath {
+    CGPath(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
+                             width: radius * 2, height: radius * 2), transform: nil)
 }
 
 private func renderIcon(size: Int, detailed: Bool) -> CGImage? {
@@ -20,106 +29,79 @@ private func renderIcon(size: Int, detailed: Bool) -> CGImage? {
     ctx.setAllowsAntialiasing(true)
     ctx.setShouldAntialias(true)
     ctx.interpolationQuality = .high
-    // 切换到左上角原点，便于按 1024×1024 画布排布
+    // 左上角原点，1024×1024 设计画布
     ctx.translateBy(x: 0, y: s)
     ctx.scaleBy(x: s / 1024, y: -s / 1024)
 
-    // 1) 背景圆角方形
+    // 1) 深青蓝圆角方形底
     let bgRect = CGRect(x: 24, y: 24, width: 976, height: 976)
-    let bgPath = roundedPath(bgRect, radius: 210)
+    let bgPath = roundedPath(bgRect, radius: 224)
     ctx.saveGState()
     ctx.addPath(bgPath)
     ctx.clip()
 
     let bgColors = [
-        CGColor(red: 0.29, green: 0.56, blue: 1.00, alpha: 1),
-        CGColor(red: 0.42, green: 0.36, blue: 0.95, alpha: 1)
+        CGColor(red: 0.08, green: 0.34, blue: 0.44, alpha: 1),
+        CGColor(red: 0.14, green: 0.53, blue: 0.63, alpha: 1)
     ] as CFArray
     if let grad = CGGradient(colorsSpace: space, colors: bgColors, locations: [0, 1]) {
-        ctx.drawLinearGradient(grad, start: CGPoint(x: 90, y: 40), end: CGPoint(x: 950, y: 980), options: [])
+        ctx.drawLinearGradient(grad, start: CGPoint(x: 120, y: 40), end: CGPoint(x: 900, y: 980), options: [])
     }
-    // 顶部柔和高光
-    let glowColors = [
-        CGColor(red: 1, green: 1, blue: 1, alpha: 0.26),
-        CGColor(red: 1, green: 1, blue: 1, alpha: 0)
-    ] as CFArray
-    if let glow = CGGradient(colorsSpace: space, colors: glowColors, locations: [0, 1]) {
-        ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 360, y: 130), startRadius: 0,
-                               endCenter: CGPoint(x: 360, y: 130), endRadius: 760, options: [])
+
+    if detailed {
+        let glowColors = [
+            CGColor(red: 1, green: 1, blue: 1, alpha: 0.14),
+            CGColor(red: 1, green: 1, blue: 1, alpha: 0)
+        ] as CFArray
+        if let glow = CGGradient(colorsSpace: space, colors: glowColors, locations: [0, 1]) {
+            ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 320, y: 130), startRadius: 0,
+                                   endCenter: CGPoint(x: 320, y: 130), endRadius: 720, options: [])
+        }
     }
     ctx.restoreGState()
 
-    // 内描边提升边缘质感
+    // 极细内描边，提升暗色背景下的边缘精致度
     ctx.addPath(bgPath)
-    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.22))
-    ctx.setLineWidth(4)
+    ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: detailed ? 0.16 : 0.10))
+    ctx.setLineWidth(3)
     ctx.strokePath()
 
-    // 2) 后方错位纸片：表达「多条历史堆叠」
+    // 2) 后方错位卡片：半透明，表达历史层叠
     if detailed {
-        func drawPaper(center: CGPoint, angle: CGFloat, color: CGColor) {
-            ctx.saveGState()
-            ctx.translateBy(x: center.x, y: center.y)
-            ctx.rotate(by: angle)
-            let r = CGRect(x: -200, y: -245, width: 400, height: 490)
-            ctx.setFillColor(color)
-            ctx.addPath(roundedPath(r, radius: 32))
-            ctx.fillPath()
-            ctx.restoreGState()
-        }
-        drawPaper(center: CGPoint(x: 592, y: 462), angle: -0.15,
-                  color: CGColor(red: 0.76, green: 0.84, blue: 1.00, alpha: 1))
-        drawPaper(center: CGPoint(x: 560, y: 486), angle: -0.07,
-                  color: CGColor(red: 0.90, green: 0.94, blue: 1.00, alpha: 1))
+        let backRect = CGRect(x: 306, y: 232, width: 440, height: 520)
+        let backPath = roundedPath(backRect, radius: 56)
+        ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.32))
+        ctx.addPath(backPath)
+        ctx.fillPath()
+        ctx.setStrokeColor(CGColor(red: 1, green: 1, blue: 1, alpha: 0.50))
+        ctx.setLineWidth(3)
+        ctx.addPath(backPath)
+        ctx.strokePath()
     }
 
-    // 3) 主剪贴板
-    let boardRect = CGRect(x: 246, y: 242, width: 448, height: 548)
-    let boardPath = roundedPath(boardRect, radius: 46)
+    // 3) 前方主卡片：纯白，圆角与背景曲率呼应
+    let frontRect = CGRect(x: 232, y: 296, width: 440, height: 520)
+    let frontPath = roundedPath(frontRect, radius: 56)
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -18), blur: 52,
-                  color: CGColor(red: 0.06, green: 0.10, blue: 0.35, alpha: 0.30))
+    if detailed {
+        ctx.setShadow(offset: CGSize(width: 0, height: -20), blur: 60,
+                      color: CGColor(red: 0.02, green: 0.14, blue: 0.22, alpha: 0.32))
+    }
     ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-    ctx.addPath(boardPath)
+    ctx.addPath(frontPath)
     ctx.fillPath()
     ctx.restoreGState()
 
-    // 4) 顶部夹子
-    let clipRect = CGRect(x: 418, y: 212, width: 188, height: 82)
-    let clipColors = [
-        CGColor(red: 0.26, green: 0.46, blue: 0.98, alpha: 1),
-        CGColor(red: 0.40, green: 0.34, blue: 0.94, alpha: 1)
-    ] as CFArray
-    ctx.saveGState()
-    ctx.addPath(roundedPath(clipRect, radius: 24))
-    ctx.clip()
-    if let clipGrad = CGGradient(colorsSpace: space, colors: clipColors, locations: [0, 1]) {
-        ctx.drawLinearGradient(clipGrad, start: CGPoint(x: 418, y: 212), end: CGPoint(x: 606, y: 294), options: [])
-    }
-    ctx.restoreGState()
-
-    // 夹子中央的圆孔
-    ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
-    ctx.addPath(roundedPath(CGRect(x: 488, y: 238, width: 48, height: 30), radius: 15))
+    // 4) 焦点圆点：代表当前选中 / 已复制，留白中唯一的视觉锚点
+    ctx.setFillColor(CGColor(red: 0.09, green: 0.44, blue: 0.55, alpha: 1))
+    ctx.addPath(circlePath(center: CGPoint(x: 588, y: 392), radius: detailed ? 30 : 34))
     ctx.fillPath()
-
-    // 5) 板面文本线条（仅大尺寸绘制，保证小尺寸简洁）
-    if detailed {
-        let lines: [(CGFloat, CGFloat)] = [(316, 330), (316, 266), (316, 210)]
-        var y: CGFloat = 420
-        for (x, width) in lines {
-            ctx.setFillColor(CGColor(red: 0.78, green: 0.83, blue: 0.94, alpha: 1))
-            ctx.addPath(roundedPath(CGRect(x: x, y: y, width: width, height: 22), radius: 11))
-            ctx.fillPath()
-            y += 74
-        }
-    }
 
     return ctx.makeImage()
 }
 
 // 菜单栏模板图标：单色剪影，isTemplate = true 时由系统按明暗自动着色。
-// 18pt @2x = 36×36 px，符合 macOS 菜单栏图标规范
+// 18pt @2x = 36×36 px，与 App 图标共享「叠层 · 焦点」语义。
 private func renderMenuBarIcon(size: Int = 36) -> CGImage? {
     let s = CGFloat(size)
     let space = CGColorSpaceCreateDeviceRGB()
@@ -134,22 +116,22 @@ private func renderMenuBarIcon(size: Int = 36) -> CGImage? {
     ctx.scaleBy(x: s / 32, y: -s / 32)
 
     let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
-    // 剪贴板主体
+
+    // 后方错位卡片（描边）
+    ctx.setStrokeColor(ink)
+    ctx.setLineWidth(1.8)
+    ctx.addPath(roundedPath(CGRect(x: 10.5, y: 4, width: 16.5, height: 20), radius: 3))
+    ctx.strokePath()
+
+    // 前方主卡片（实心）
     ctx.setFillColor(ink)
-    ctx.addPath(roundedPath(CGRect(x: 5, y: 7, width: 22, height: 22), radius: 3.2))
-    ctx.fillPath()
-    // 顶部夹子
-    ctx.addPath(roundedPath(CGRect(x: 10.5, y: 4, width: 11, height: 5.5), radius: 2))
+    ctx.addPath(roundedPath(CGRect(x: 5, y: 8, width: 16.5, height: 20), radius: 3))
     ctx.fillPath()
 
-    // 透明镂空：夹子孔与文本线
+    // 透明镂空：焦点圆点
     ctx.setBlendMode(.destinationOut)
     ctx.setFillColor(ink)
-    ctx.addPath(roundedPath(CGRect(x: 13.8, y: 5.3, width: 4.4, height: 2.2), radius: 1.1))
-    ctx.fillPath()
-    ctx.addPath(roundedPath(CGRect(x: 8.5, y: 13.5, width: 15, height: 1.7), radius: 0.85))
-    ctx.fillPath()
-    ctx.addPath(roundedPath(CGRect(x: 8.5, y: 18, width: 11, height: 1.7), radius: 0.85))
+    ctx.addPath(circlePath(center: CGPoint(x: 17.6, y: 12.6), radius: 1.9))
     ctx.fillPath()
     ctx.setBlendMode(.normal)
 
@@ -168,7 +150,7 @@ guard args.count >= 2 else {
     exit(1)
 }
 let outDir = URL(fileURLWithPath: args[1], isDirectory: true)
-let iconset = outDir.appendingPathComponent("TinyClip.iconset", isDirectory: true)
+let iconset = outDir.appendingPathComponent("AoiClip.iconset", isDirectory: true)
 try? FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 
 let specs: [(String, Int, Bool)] = [
@@ -190,7 +172,7 @@ for (name, size, detailed) in specs {
     }
 }
 if let preview = renderIcon(size: 1024, detailed: true) {
-    savePNG(preview, to: outDir.appendingPathComponent("TinyClip-icon.png"))
+    savePNG(preview, to: outDir.appendingPathComponent("AoiClip-icon.png"))
 }
 if let menuBar = renderMenuBarIcon() {
     savePNG(menuBar, to: outDir.appendingPathComponent("MenuBarIcon.png"))

@@ -18,22 +18,22 @@ jobs:
       - name: Build Universal binary (x86_64 + arm64)
         run: |
           mkdir -p .build
-          SOURCES=(Sources/TinyClip/*.swift)
+          SOURCES=(Sources/AoiClip/*.swift)
           FRAMEWORKS=(-framework AppKit -framework SwiftUI -framework Carbon)
-          swiftc -O -target x86_64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-x86_64
-          swiftc -O -target arm64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/TinyClip-arm64
-          lipo -create -output .build/TinyClip .build/TinyClip-x86_64 .build/TinyClip-arm64
+          swiftc -O -target x86_64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/AoiClip-x86_64
+          swiftc -O -target arm64-apple-macosx12.0 "${FRAMEWORKS[@]}" "${SOURCES[@]}" -o .build/AoiClip-arm64
+          lipo -create -output .build/AoiClip .build/AoiClip-x86_64 .build/AoiClip-arm64
 
-      - name: Assemble TinyClip.app
+      - name: Assemble AoiClip.app
         run: |
-          rm -rf TinyClip.app
-          mkdir -p TinyClip.app/Contents/MacOS TinyClip.app/Contents/Resources
-          cp .build/TinyClip TinyClip.app/Contents/MacOS/TinyClip
-          cp Info.plist TinyClip.app/Contents/Info.plist
-          cp AppIcon.icns TinyClip.app/Contents/Resources/AppIcon.icns
-          cp MenuBarIcon.png TinyClip.app/Contents/Resources/MenuBarIcon.png
-          lipo -info TinyClip.app/Contents/MacOS/TinyClip
-          codesign --force --deep --sign - TinyClip.app
+          rm -rf AoiClip.app
+          mkdir -p AoiClip.app/Contents/MacOS AoiClip.app/Contents/Resources
+          cp .build/AoiClip AoiClip.app/Contents/MacOS/AoiClip
+          cp Info.plist AoiClip.app/Contents/Info.plist
+          cp AppIcon.icns AoiClip.app/Contents/Resources/AppIcon.icns
+          cp MenuBarIcon.png AoiClip.app/Contents/Resources/MenuBarIcon.png
+          lipo -info AoiClip.app/Contents/MacOS/AoiClip
+          codesign --force --deep --sign - AoiClip.app
 
       - name: Generate guided dmg background
         run: |
@@ -42,16 +42,16 @@ jobs:
 
       - name: Package guided dmg
         run: |
-          DMG="TinyClip-${GITHUB_REF_NAME}.dmg"
+          DMG="AoiClip-${GITHUB_REF_NAME}.dmg"
           if python3 -m pip install --quiet "dmgbuild>=2.0" && \
-             python3 -m dmgbuild -s dmg-settings.py TinyClip "$DMG"; then
+             python3 -m dmgbuild -s dmg-settings.py AoiClip "$DMG"; then
             echo "Built guided dmg with dmgbuild 2.x"
           elif python3 -m pip install --quiet "dmgbuild==1.6.7" && \
-               python3 -m dmgbuild -s dmg-settings.py TinyClip "$DMG"; then
+               python3 -m dmgbuild -s dmg-settings.py AoiClip "$DMG"; then
             echo "Built guided dmg with dmgbuild 1.6.7"
           else
             echo "dmgbuild unavailable, falling back to basic dmg"
-            hdiutil create -volname TinyClip -srcfolder TinyClip.app -ov -format UDZO "$DMG"
+            hdiutil create -volname AoiClip -srcfolder AoiClip.app -ov -format UDZO "$DMG"
           fi
           hdiutil verify "$DMG"
 
@@ -60,16 +60,16 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Info.plist)"
-          TITLE="TinyClip ${GITHUB_REF_NAME} (Build ${BUILD})"
+          TITLE="AoiClip ${GITHUB_REF_NAME} (Build ${BUILD})"
           NOTES="release-notes/${GITHUB_REF_NAME}.md"
           if [ -f "$NOTES" ]; then
             gh release create "$GITHUB_REF_NAME" \
-              "TinyClip-${GITHUB_REF_NAME}.dmg" \
+              "AoiClip-${GITHUB_REF_NAME}.dmg" \
               --title "$TITLE" \
               --notes-file "$NOTES"
           else
             gh release create "$GITHUB_REF_NAME" \
-              "TinyClip-${GITHUB_REF_NAME}.dmg" \
+              "AoiClip-${GITHUB_REF_NAME}.dmg" \
               --title "$TITLE" \
               --generate-notes
           fi

@@ -19,13 +19,28 @@ final class ClipboardStore: ObservableObject {
 
     private let fileURL: URL = {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("TinyClip", isDirectory: true)
+        let dir = base.appendingPathComponent("AoiClip", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }()
 
+    private static let legacyFileURL: URL = {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("TinyClip", isDirectory: true)
+            .appendingPathComponent("history.json")
+    }()
+
     init() {
+        migrateLegacyHistoryIfNeeded()
         load()
+    }
+
+    /// 从旧版 TinyClip 首次迁移历史记录，保留旧文件作为备份，不覆盖已有新数据。
+    private func migrateLegacyHistoryIfNeeded() {
+        let fm = FileManager.default
+        guard !fm.fileExists(atPath: fileURL.path),
+              fm.fileExists(atPath: Self.legacyFileURL.path) else { return }
+        try? fm.copyItem(at: Self.legacyFileURL, to: fileURL)
     }
 
     var filteredItems: [ClipItem] {
@@ -539,10 +554,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     image.size = NSSize(width: 18, height: 18)
                     return image
                 }
-                return NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "TinyClip")
+                return NSImage(systemSymbolName: "doc.on.doc", accessibilityDescription: "AoiClip")
             }()
             button.image = icon
-            button.toolTip = "TinyClip — 剪贴板历史（右键可设置外观与快捷键）"
+            button.toolTip = "AoiClip — 剪贴板历史（右键可设置外观与快捷键）"
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
             button.action = #selector(handleStatusItemAction)
             button.target = self
@@ -733,7 +748,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menu.addItem(NSMenuItem.separator())
 
-        let quitItem = NSMenuItem(title: "退出 TinyClip", action: #selector(quitApp), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "退出 AoiClip", action: #selector(quitApp), keyEquivalent: "q")
         quitItem.target = self
         menu.addItem(quitItem)
 
@@ -769,7 +784,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "TinyClip 快捷键设置"
+        window.title = "AoiClip 快捷键设置"
         window.contentView = NSHostingView(rootView: view)
         window.center()
         window.isReleasedWhenClosed = false

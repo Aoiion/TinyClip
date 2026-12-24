@@ -1,7 +1,7 @@
 .build/
-TinyClip.app/
+AoiClip.app/
 *.xcuserstate
 .DS_Store
 *.dmg
-TinyClip.iconset/
-TinyClip-icon.png
+AoiClip.iconset/
+AoiClip-icon.png

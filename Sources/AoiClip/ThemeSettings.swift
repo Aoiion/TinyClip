@@ -44,7 +44,7 @@ enum PanelTheme: String, CaseIterable, Identifiable {
 }
 
 final class ThemeSettings: ObservableObject {
-    private static let storageKey = "TinyClip.theme"
+    private static let storageKey = "AoiClip.theme"
 
     @Published var theme: PanelTheme {
         didSet {

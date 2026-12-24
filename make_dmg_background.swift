@@ -29,10 +29,10 @@ ctx.scaleBy(x: CGFloat(scale), y: -CGFloat(scale)) // 640×240 pt 坐标系，�
 let W: CGFloat = 640
 let H: CGFloat = 240
 
-// 背景：柔和蓝紫渐变
+// 背景：柔和青雾渐变，与新图标色系一致
 let bgColors = [
-    CGColor(red: 0.97, green: 0.98, blue: 1.00, alpha: 1),
-    CGColor(red: 0.93, green: 0.95, blue: 1.00, alpha: 1)
+    CGColor(red: 0.97, green: 0.985, blue: 0.99, alpha: 1),
+    CGColor(red: 0.92, green: 0.955, blue: 0.97, alpha: 1)
 ] as CFArray
 if let grad = CGGradient(colorsSpace: space, colors: bgColors, locations: [0, 1]) {
     ctx.drawLinearGradient(grad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: W, y: H), options: [])
@@ -43,8 +43,8 @@ ctx.saveGState()
 ctx.addPath(CGPath(roundedRect: CGRect(x: 0, y: 0, width: W, height: 42), cornerWidth: 0, cornerHeight: 0, transform: nil))
 ctx.clip()
 let headerColors = [
-    CGColor(red: 0.30, green: 0.54, blue: 0.99, alpha: 1),
-    CGColor(red: 0.43, green: 0.37, blue: 0.95, alpha: 1)
+    CGColor(red: 0.11, green: 0.35, blue: 0.46, alpha: 1),
+    CGColor(red: 0.17, green: 0.55, blue: 0.65, alpha: 1)
 ] as CFArray
 if let headerGrad = CGGradient(colorsSpace: space, colors: headerColors, locations: [0, 1]) {
     ctx.drawLinearGradient(headerGrad, start: CGPoint(x: 0, y: 0), end: CGPoint(x: W, y: 42), options: [])
@@ -71,11 +71,11 @@ func centeredText(_ text: String, centerX: CGFloat, y: CGFloat, size: CGFloat, b
     drawText(text, at: CGPoint(x: centerX - w / 2, y: y), size: size, bold: bold, color: color)
 }
 
-let ink = CGColor(red: 0.13, green: 0.16, blue: 0.28, alpha: 1)
-let muted = CGColor(red: 0.38, green: 0.43, blue: 0.56, alpha: 1)
-let accent = CGColor(red: 0.32, green: 0.45, blue: 0.95, alpha: 1)
+let ink = CGColor(red: 0.10, green: 0.20, blue: 0.27, alpha: 1)
+let muted = CGColor(red: 0.36, green: 0.46, blue: 0.53, alpha: 1)
+let accent = CGColor(red: 0.11, green: 0.42, blue: 0.55, alpha: 1)
 
-centeredText("安装 TinyClip", centerX: W / 2, y: 10, size: 18, bold: true,
+centeredText("安装 AoiClip", centerX: W / 2, y: 10, size: 18, bold: true,
              color: CGColor(red: 1, green: 1, blue: 1, alpha: 1))
 
 // 两个图标位的虚线卡片，中心与 icon_locations 对齐
@@ -109,8 +109,8 @@ ctx.restoreGState()
 
 centeredText("拖入", centerX: 320, y: 82, size: 13, bold: true, color: accent)
 
-centeredText("将 TinyClip.app 拖入「应用程序」完成安装", centerX: W / 2, y: 197, size: 13, bold: true, color: ink)
-centeredText("首次打开：进入「应用程序」→ 右键 TinyClip.app → 打开", centerX: W / 2, y: 218, size: 11, bold: false, color: muted)
+centeredText("将 AoiClip.app 拖入「应用程序」完成安装", centerX: W / 2, y: 197, size: 13, bold: true, color: ink)
+centeredText("首次打开：进入「应用程序」→ 右键 AoiClip.app → 打开", centerX: W / 2, y: 218, size: 11, bold: false, color: muted)
 
 guard let image = ctx.makeImage() else { exit(1) }
 let rep = NSBitmapImageRep(cgImage: image)

@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "TinyClip",
+    name: "AoiClip",
     platforms: [.macOS(.v12)],
     targets: [
-        .executableTarget(name: "TinyClip", path: "Sources/TinyClip")
+        .executableTarget(name: "AoiClip", path: "Sources/AoiClip")
     ]
 )

@@ -101,7 +101,7 @@ struct HotKeyCombination: Codable, Equatable, Hashable {
 
 /// 快捷键配置持久化与注册状态。
 final class HotKeySettings: ObservableObject {
-    private static let storageKey = "TinyClip.hotkey"
+    private static let storageKey = "AoiClip.hotkey"
 
     @Published var combo: HotKeyCombination {
         didSet {
@@ -146,7 +146,7 @@ final class HotKeyManager {
     @discardableResult
     func register(_ combo: HotKeyCombination) -> OSStatus {
         unregister()
-        let hotKeyID = EventHotKeyID(signature: OSType(0x54494E59), id: 1)
+        let hotKeyID = EventHotKeyID(signature: OSType(0x414F4943), id: 1)
         return RegisterEventHotKey(
             combo.keyCode,
             combo.modifiers,

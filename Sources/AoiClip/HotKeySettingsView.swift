@@ -21,7 +21,7 @@ struct HotKeySettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("自定义快捷键")
                 .font(.headline)
-            Text("全局呼出或收起 TinyClip 剪贴板面板，修改后即时生效。")
+            Text("全局呼出或收起 AoiClip 剪贴板面板，修改后即时生效。")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
